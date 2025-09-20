@@ -1,0 +1,292 @@
+<!doctype html><html lang=en><head>
+<meta charset=utf-8><title>Moisture Test</title>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel=manifest href=manifest.json><link rel=apple-touch-icon href=apple-touch-icon.png>
+<meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
+<meta name=theme-color content=#0b5f2c>
+<style>
+:root{--green:#0a7d32;--pad:14px}*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;margin:0;background:#f5f6f7;color:#111}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e5e5;
+  padding:calc(8px + env(safe-area-inset-top)) var(--pad) 8px; z-index:10;display:flex;align-items:center;justify-content:center}
+header h1{margin:0;font-size:18px;line-height:1}
+main{max-width:980px;margin:0 auto;padding:12px var(--pad) 120px}
+fieldset{border:1px solid #ddd;border-radius:12px;background:#fff;margin:12px 0;padding:10px}legend{font-weight:600;padding:0 8px}
+label{display:block;font-size:14px;margin:8px 0 6px}
+input,select,textarea{width:100%;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:10px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{display:block;width:100%;padding:12px;font-size:16px;margin:6px 0 0;border:0;border-radius:12px;color:#fff;background:var(--green);cursor:pointer}
+.btn.gray{background:#888}
+.card{background:#fff;border:1px solid #e7e7e7;border-radius:12px;padding:12px}
+.banner{background:#fff9db;border:1px solid #ffec99;color:#735c0f;border-radius:10px;padding:10px;margin:10px 0}
+.banner.red{background:#fdecec;border:1px solid #f5bcbc;color:#8a1a1a}
+.muted{color:#555;font-size:13px;line-height:1.35}.pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef3ee;border:1px solid #d5e6d6;font-size:12px}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-weight:600}
+.badge.ok{background:#eaf6ee;color:#116b2f;border:1px solid #cfe8d7}
+.badge.warn{background:#fff2e0;color:#925a00;border:1px solid #f5d4a5}
+.badge.danger{background:#fde8e8;color:#a01414;border:1px solid #f3b2b2}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e5e5;padding:8px var(--pad);padding-bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;color:#666}
+.small{font-size:12px;color:#666}.mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+@media (max-width: 420px){.row,.row3{grid-template-columns:1fr}header h1{font-size:17px}.btn{font-size:15px;padding:10px}fieldset{padding:8px}main{padding:10px var(--pad) 110px}.card{padding:10px}}
+</style></head><body>
+<header><h1>Moisture Test</h1></header>
+<main>
+<div id=gramsWarning style="display:none" class="banner red"></div>
+
+<fieldset><legend>Meter & Crop</legend>
+<div class=row3>
+<div><label>Meter</label><select id=meter>
+<option value=919 selected>919 (3.5&quot; cup)</option>
+<option value=minigac>Mini‑GAC</option>
+<option value=gac2100>Dickey‑John GAC 2100</option>
+</select></div>
+<div><label>Crop</label><select id=crop>
+<option value=oats selected>Oats</option><option value=wheat>Wheat</option><option value=barley>Barley</option>
+<option value=canola>Canola</option><option value=corn>Corn</option><option value=soybeans>Soybeans</option>
+<option value=rye>Rye</option><option value=flax>Flax</option>
+</select></div>
+<div><label>Sample size (grams)</label><input id=grams type=number step=1></div>
+</div>
+<div id=gramsNote class=small></div>
+</fieldset>
+
+<div id=tempBanner style="display:none" class=banner></div>
+
+<fieldset><legend>Inputs</legend>
+<div class=row3>
+<div><label>Meter reading</label><input id=reading type=number step=0.1 inputmode=decimal placeholder="e.g. 20.0"></div>
+<div><label>Grain temperature</label><div class=row>
+  <select id=tempUnit><option value=C selected>°C</option><option value=F>°F</option></select>
+  <input id=tempVal type=number step=0.1 inputmode=decimal placeholder="e.g. 41">
+</div></div>
+<div><label>&nbsp;</label><button class=btn id=go>Calculate</button></div>
+</div>
+<div id=err class=muted style="color:#b00020;margin-top:6px"></div>
+</fieldset>
+
+<fieldset><legend>Quick Comparison</legend>
+<div class=card>
+  <div>Without offset ➜ <span id=moistNoOff class=mono>–</span>%</div>
+  <div>With elevator offset (<span id=profileName>Default</span>) ➜ <b id=moistWithOff class=mono>–</b>%</div>
+</div>
+</fieldset>
+
+<fieldset><legend>Result vs Target</legend>
+<div id=result class=card><span class=muted>Enter a meter reading & temperature, then tap <b>Calculate</b>.</span></div>
+<div id=notes class=muted style="margin-top:8px;"></div>
+</fieldset>
+
+<fieldset><legend>Elevator Offsets (your custom names)</legend>
+<div class=row>
+  <div>
+    <label>Elevator profile</label>
+    <div class=row>
+      <select id=profile></select>
+      <button class="btn" id=addProfile>+ Add</button>
+      <button class="btn gray" id=renProfile>Rename</button>
+      <button class="btn gray" id=delProfile>Delete</button>
+    </div>
+    <div class=small>Examples: “North Elevator”, “Seed Plant”, “On-Farm Scale”.</div>
+  </div>
+  <div>
+    <label>Elevator reading (%)</label>
+    <div class=row>
+      <input id=elevReading type=number step=0.1 inputmode=decimal placeholder="Elevator %">
+      <button class=btn id=calcFromElev>Use elevator</button>
+    </div>
+    <div class=small>Or set a manual offset % for this meter+crop:</div>
+    <div class=row>
+      <input id=offsetPercent type=number step=0.1 inputmode=decimal placeholder="Offset % (e.g., 0.5)">
+      <button class=btn id=saveOffset>Save % offset</button>
+    </div>
+    <div class=row>
+      <button class="btn gray" id=tempClear>Temporarily clear offset</button>
+      <button class="btn" id=tempRestore>Restore saved offset</button>
+    </div>
+  </div>
+</div>
+<div id=offsetRow class=muted style="margin-top:6px;"></div>
+</fieldset>
+
+<fieldset><legend>Targets</legend>
+<div class=row>
+  <div><label>Target moisture for <b id=targetCropLabel>Oats</b> (%)</label>
+    <div class=row>
+      <input id=targetVal type=number step=0.1 inputmode=decimal>
+      <button class=btn id=saveTarget>Save</button>
+    </div>
+    <div class=muted id=targetSaved style="margin-top:6px;"></div>
+  </div>
+  <div>
+    <label>Quick reference (editable via Save)</label>
+    <div id=targetsTable class=card style="max-height:220px;overflow:auto"></div>
+  </div>
+</div>
+</fieldset>
+
+<fieldset><legend>Logs</legend>
+<div class=row>
+  <button class=btn id=logRefresh>Refresh</button>
+  <button class=btn id=logExport>Export CSV</button>
+  <button class=btn id=logClear>Clear logs</button>
+</div>
+<div id=logTable style="margin-top:8px;"></div>
+</fieldset>
+
+</main>
+<footer>Offline-ready. Profiles, offsets, targets, grams & logs save on-device.</footer>
+
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}
+function jget(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}function jset(k,v){localStorage.setItem(k,JSON.stringify(v))}
+
+const presets={oats:{baseMeter:25,baseMoist:16.6,meterSlope:.20,tempSlope:-.10},wheat:{baseMeter:24,baseMoist:15.5,meterSlope:.18,tempSlope:-.07},barley:{baseMeter:24.5,baseMoist:15.8,meterSlope:.19,tempSlope:-.08},canola:{baseMeter:28,baseMoist:8.5,meterSlope:.15,tempSlope:-.06},corn:{baseMeter:18,baseMoist:15,meterSlope:.22,tempSlope:-.14},soybeans:{baseMeter:18.5,baseMoist:12.5,meterSlope:.20,tempSlope:-.10},rye:{baseMeter:24,baseMoist:14.5,meterSlope:.18,tempSlope:-.07},flax:{baseMeter:30,baseMoist:9,meterSlope:.14,tempSlope:-.06}};
+const gramsDefault={barley:225,oats:200,wheat:250,canola:250,flax:225,soybeans:225,corn:250,rye:250};
+const targetsDefault={oats:13.5,wheat:14.5,barley:14.5,canola:10.0,corn:15.0,soybeans:13.0,rye:13.5,flax:9.5};
+
+// Offsets with profiles
+function getProfiles(){return jget('profiles',null)||{'Default':{}}}
+function setProfiles(p){jset('profiles',p)}
+function currentProfileName(){return profile.value}
+function key(){return (meter.value||'919')+'::'+(crop.value||'oats')}
+function offsetsForProfile(){const p=getProfiles(); return p[currentProfileName()]||{}}
+function getOffsetRaw(){const o=offsetsForProfile(); return o[key()]||0}
+function setOffset(val){const p=getProfiles(); if(!p[currentProfileName()]) p[currentProfileName()]={}; p[currentProfileName()][key()]=val; setProfiles(p)}
+function getTempClear(){return jget('tempClear',{})}
+function setTempClear(t){jset('tempClear',t)}
+function isTempCleared(){const t=getTempClear(); return (t[currentProfileName()]||{})[key()]===true}
+function tempClearSet(active){const t=getTempClear(); if(!t[currentProfileName()]) t[currentProfileName()]={}; if(active){ t[currentProfileName()][key()]=true; } else { delete t[currentProfileName()][key()]; } setTempClear(t);}
+
+function gramsStore(){return jget('grams',{})}function setGrams(g){jset('grams',g)}
+function targets(){return jget('targets',{})}function setTargets(t){jset('targets',t)}
+
+// UI init
+function refreshProfiles(){const p=getProfiles(); profile.innerHTML=''; Object.keys(p).forEach(name=>{const opt=document.createElement('option'); opt.value=name; opt.textContent=name; profile.appendChild(opt);}); if(!profile.value){ profile.value='Default'; if(!p['Default']){p['Default']={}; setProfiles(p);} } document.getElementById('profileName').textContent=profile.value;}
+refreshProfiles();
+
+function applyGramsDefault(){const saved = gramsStore()[key()]; const def = gramsDefault[crop.value]; grams.value = (saved!==undefined && saved!=="")?saved:(def!==undefined?def:""); showGramsNote();}
+function loadPresetIntoUI(){applyGramsDefault(); showOffset(); refreshTargetUI(); refreshTargetsTable();}
+meter.onchange=loadPresetIntoUI; crop.onchange=()=>{targetCropLabel.textContent=crop.options[crop.selectedIndex].text; loadPresetIntoUI();};
+window.addEventListener('DOMContentLoaded',()=>{targetCropLabel.textContent=crop.options[crop.selectedIndex].text; loadPresetIntoUI(); renderLogs(); refreshTargetsTable();});
+
+// Sample grams warnings
+function showGramsNote(){
+  const def = gramsDefault[crop.value];
+  const val = parseFloat(grams.value);
+  const note = document.getElementById('gramsNote');
+  const warn = document.getElementById('gramsWarning');
+  if(def!==undefined){
+    note.textContent = `Factory sample for ${crop.options[crop.selectedIndex].text}: ${def} g`;
+  } else {
+    note.textContent='';
+  }
+  warn.style.display='none'; warn.textContent='';
+  if(def!==undefined && val){
+    const dev = Math.abs(val - def)/def;
+    if(dev > 0.05){ // >5% off default
+      warn.style.display='block';
+      warn.innerHTML = `⚠️ <b>Non‑standard sample size</b> — ${val} g vs factory ${def} g for ${crop.options[crop.selectedIndex].text}. Meter readings may be biased. Use factory grams for best accuracy.`;
+    }
+  }
+}
+grams.addEventListener('input', ()=>{
+  const g=gramsStore(); g[key()]=grams.value; setGrams(g); showGramsNote();
+});
+
+// Compute moisture
+function compute(){
+  const mr=parseFloat(reading.value); let t=parseFloat(tempVal.value);
+  if(tempUnit.value==='F'){t=(t-32)*5/9;}
+  const p=presets[crop.value];
+  const M20=p.baseMoist+(mr-p.baseMeter)*p.meterSlope;
+  const noOff=M20+(t-20)*p.tempSlope;
+  const offRaw=getOffsetRaw();
+  const off = isTempCleared()? 0 : offRaw;
+  const final=noOff+off;
+  return {mr,t,M20,noOff,off,offRaw,final};
+}
+
+function r1(x){return Number(x).toFixed(1)}
+function showOffset(){
+  const offRaw=getOffsetRaw();
+  const cleared=isTempCleared();
+  const note = cleared ? ` <span class="badge warn">TEMP CLEARED (saved ${ (offRaw>0?'+':'')+Number(offRaw).toFixed(2)}%)</span>` : '';
+  offsetRow.innerHTML=`Active profile: <b>${profile.value}</b> • Offset for <b>${key()}</b>: <b>${(offRaw>0?'+':'')}${Number(offRaw).toFixed(2)}%</b>${note}`;
+  offsetPercent.value = Number(offRaw).toFixed(1);
+  const banner=document.getElementById('tempBanner');
+  if(cleared){ banner.style.display='block'; banner.innerHTML=`Offset temporarily cleared for <b>${profile.value}</b> / <b>${key()}</b>. Saved value: <b>${(offRaw>0?'+':'')}${Number(offRaw).toFixed(2)}%</b>. Tap <b>Restore saved offset</b> to re-enable.`; }
+  else{ banner.style.display='none'; banner.innerHTML=''; }
+}
+function refreshTargetUI(){const all=targets(); const v=(all[crop.value]!==undefined)?all[crop.value]:targetsDefault[crop.value]; targetVal.value=(v!==undefined)?v:""; targetCropLabel.textContent=crop.options[crop.selectedIndex].text;}
+function refreshTargetsTable(){const all=targets(); const rows = Object.keys(targetsDefault).map(c=>{const val=(all[c]!==undefined)?all[c]:targetsDefault[c]; const name=c.charAt(0).toUpperCase()+c.slice(1); return `<tr><td>${name}</td><td class=mono>${r1(val)}%</td></tr>`;}).join(''); targetsTable.innerHTML=`<table><thead><tr><th>Crop</th><th>Target %</th></tr></thead><tbody>${rows}</tbody></table>`;}
+
+// Pretty local time
+function prettyNow(){const d=new Date(); const pad=n=>(n<10?'0':'')+n; return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+
+// Logs
+function addLog(entry){try{function rd(x){return (typeof x==='number')?Number(x).toFixed(1):x} const e={ts:entry.ts,profile:entry.profile,meter:entry.meter,crop:entry.crop,reading:rd(entry.reading),tempC:rd(entry.tempC),noOffset:rd(entry.noOffset),offset:rd(entry.offset),offsetSaved:rd(entry.offsetSaved),cleared:entry.cleared?'yes':'no',corrected:rd(entry.corrected),grams:entry.grams}; const logs=jget('logs',[]); if(Array.isArray(logs)){ logs.unshift(e); jset('logs',logs); }}catch(err){}}
+function renderLogs(){const logs=jget('logs',[]); if(!logs.length){logTable.innerHTML='<div class=muted>No logs yet.</div>';return;} const cols=['ts','profile','meter','crop','reading','tempC','noOffset','offset','offsetSaved','cleared','corrected','grams']; let html='<div class=card style="overflow:auto"><table><thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'; for(const r of logs){ html+='<tr>'+cols.map(c=>`<td>${(r[c]??'')}</td>`).join('')+'</tr>' } html+='</tbody></table></div>'; logTable.innerHTML=html;}
+logRefresh.onclick=renderLogs; logClear.onclick=()=>{jset('logs',[]);renderLogs()}; logExport.onclick=()=>{const logs=jget('logs',[]); if(!logs.length){alert('No logs'); return;} const cols=['ts','profile','meter','crop','reading','tempC','noOffset','offset','offsetSaved','cleared','corrected','grams']; const rows=[cols.join(',')].concat(logs.map(r=>cols.map(c=>JSON.stringify(r[c]??"")).join(','))); const csv=rows.join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='moisture_tester_logs.csv'; a.click();};
+
+// Buttons
+addProfile.onclick=()=>{let name=prompt('New elevator name:',''); if(!name) return; const p=getProfiles(); if(p[name]){alert('That name exists.');return;} p[name]={}; setProfiles(p); refreshProfiles(); profile.value=name; showOffset(); if(reading.value&&tempVal.value){go.click();}};
+renProfile.onclick=()=>{const old=profile.value; let name=prompt('Rename profile "'+old+'" to:', old); if(!name||name===old) return; const p=getProfiles(); if(p[name]){alert('That name exists.');return;} p[name]=p[old]; delete p[old]; setProfiles(p); refreshProfiles(); profile.value=name; showOffset(); if(reading.value&&tempVal.value){go.click();}};
+delProfile.onclick=()=>{const name=profile.value; if(!confirm('Delete profile "'+name+'"?')) return; const p=getProfiles(); delete p[name]; if(!Object.keys(p).length) p['Default']={}; setProfiles(p); refreshProfiles(); profile.value='Default'; showOffset(); if(reading.value&&tempVal.value){go.click();}};
+profile.onchange=()=>{document.getElementById('profileName').textContent=profile.value; showOffset(); if(reading.value&&tempVal.value){go.click();}};
+
+saveTarget.onclick=()=>{const v=parseFloat(targetVal.value); if(!(v>0)){targetSaved.textContent='Enter a number (e.g., 13.5).';return;} const all=targets(); all[crop.value]=v; setTargets(all); targetSaved.textContent='Saved target for '+crop.options[crop.selectedIndex].text; refreshTargetsTable(); setTimeout(()=>targetSaved.textContent='',2000); if(reading.value && tempVal.value){ go.click(); }};
+
+calcFromElev.onclick=()=>{
+  const mr=parseFloat(reading.value); let t=parseFloat(tempVal.value);
+  if(!(mr>0) || isNaN(t)){ alert('Enter meter reading and temperature first.'); return; }
+  if(tempUnit.value==='F'){t=(t-32)*5/9;}
+  const p=presets[crop.value];
+  const M20=p.baseMoist+(mr-p.baseMeter)*p.meterSlope;
+  const noOff=M20+(t-20)*p.tempSlope;
+  const elevV=parseFloat(elevReading.value||'NaN');
+  if(!(elevV>0)){ alert('Enter the elevator % reading.'); return; }
+  const off = elevV - noOff;
+  setOffset(off); tempClearSet(false);
+  showOffset(); go.click();
+};
+
+saveOffset.onclick=()=>{
+  const v = parseFloat(offsetPercent.value);
+  if(isNaN(v)){ alert('Enter an offset %, e.g., 0.5'); return; }
+  setOffset(v); tempClearSet(false);
+  showOffset(); if(reading.value && tempVal.value){ go.click(); }
+};
+
+tempClear.onclick=()=>{ tempClearSet(true); showOffset(); if(reading.value && tempVal.value){ go.click(); } }
+tempRestore.onclick=()=>{ tempClearSet(false); showOffset(); if(reading.value && tempVal.value){ go.click(); } }
+
+function goCalc(){
+  err.textContent="";
+  let {mr,t,M20,noOff,off,offRaw,final}=compute();
+  if(isNaN(mr)||isNaN(t)){err.textContent="Enter meter and temperature.";return;}
+  document.getElementById('moistNoOff').textContent=r1(noOff);
+  document.getElementById('moistWithOff').textContent=r1(final);
+  const all=targets(); const tgt=(all[crop.value]!==undefined)?all[crop.value]:targetsDefault[crop.value];
+  let badgeCls='ok', msg=`Target ${r1(tgt)}%`; const diff=final-tgt;
+  if(diff>0.15){ badgeCls='warn'; msg += ` • OVER by ${r1(diff)}%`; } if(diff>1.0){ badgeCls='danger'; }
+  if(diff<-0.15){ badgeCls='warn'; msg += ` • UNDER by ${r1(-diff)}%`; }
+  result.innerHTML=`<div><span class="badge ${badgeCls}">${msg}</span></div>
+  <p style="margin-top:8px"><span class=pill>Corrected moisture</span><br><b>${r1(final)}%</b></p>
+  <p class=muted>Base@20 °C: ${r1(M20)}% • Offset (${profile.value}${isTempCleared()?' — TEMP CLEARED':''}): ${(off>0?'+':'')}${r1(off)}%</p>`;
+  const gtxt = grams.value || (gramsDefault[crop.value]??"");
+  notes.textContent = gtxt ? ('Sample: '+gtxt+' g') : '(Set grams per manual.)';
+  // extra inline warning in result card if grams off by >5%
+  const def = gramsDefault[crop.value];
+  if(def!==undefined && gtxt){
+    const val=parseFloat(gtxt);
+    if(val && Math.abs(val-def)/def>0.05){
+      result.innerHTML += `<div class="banner red" style="margin-top:10px">⚠️ Non‑standard sample size: results may be biased. Factory for ${crop.options[crop.selectedIndex].text} is ${def} g.</div>`;
+    }
+  }
+  addLog({ts:prettyNow(),profile:profile.value,meter:meter.value,crop:crop.value,reading:mr,tempC:t,noOffset:noOff,offset:off,offsetSaved:offRaw,cleared:isTempCleared(),corrected:final,grams:gtxt});
+}
+go.onclick=goCalc;
+</script>
+</body></html>
